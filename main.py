@@ -55,7 +55,7 @@ for _k in range(2, 10):
 _R3, _R4, _R5, _R6, _R7, _R8, _R9 = _REV9_CLR[3], _REV9_CLR[4], _REV9_CLR[5], _REV9_CLR[6], _REV9_CLR[7], _REV9_CLR[8], _REV9_CLR[9]
 _POW2 = tuple(1 << _i for _i in range(512))
 _GAP_F = tuple(tuple(0 if (_a - _b == 1 or _b - _a == 1) else 255 for _b in range(9)) for _a in range(9))
-_GOAL9 = bytes(range(9))
+_GOAL9 = (0, 1, 2, 3, 4, 5, 6, 7, 8)
 _BF = [[] for _ in range(320)]
 _BB = [[] for _ in range(320)]
 _BF_APP = tuple(_b.append for _b in _BF)
@@ -164,7 +164,7 @@ def _build_h512(w2, w3, w4, w5, w6, w7, w8, w9, stop_mask, max_stop):
     return h, d
 
 def _solve_9(perm, weights):
-    start = bytes(perm)
+    start = tuple(perm)
     goal = _GOAL9
     if start == goal:
         return 0
@@ -258,7 +258,7 @@ def _solve_9(perm, weights):
                         hb = h_arr[nmb]
                         nb = g2 + w2_2 + hf - hb
                         if nb < lim_b:
-                            nxt = s[1::-1] + s[2:]
+                            nxt = (s1, s0, s2, s3, s4, s5, s6, s7, s8)
                             if nxt not in df or ng < df[nxt]:
                                 df[nxt] = ng
                                 if nxt in db:
@@ -278,7 +278,7 @@ def _solve_9(perm, weights):
                         hb = h_arr[nmb]
                         nb = g2 + w3_2 + hf - hb
                         if nb < lim_b:
-                            nxt = s[2::-1] + s[3:]
+                            nxt = (s2, s1, s0, s3, s4, s5, s6, s7, s8)
                             if nxt not in df or ng < df[nxt]:
                                 df[nxt] = ng
                                 if nxt in db:
@@ -298,7 +298,7 @@ def _solve_9(perm, weights):
                         hb = h_arr[nmb]
                         nb = g2 + w4_2 + hf - hb
                         if nb < lim_b:
-                            nxt = s[3::-1] + s[4:]
+                            nxt = (s3, s2, s1, s0, s4, s5, s6, s7, s8)
                             if nxt not in df or ng < df[nxt]:
                                 df[nxt] = ng
                                 if nxt in db:
@@ -318,7 +318,7 @@ def _solve_9(perm, weights):
                         hb = h_arr[nmb]
                         nb = g2 + w5_2 + hf - hb
                         if nb < lim_b:
-                            nxt = s[4::-1] + s[5:]
+                            nxt = (s4, s3, s2, s1, s0, s5, s6, s7, s8)
                             if nxt not in df or ng < df[nxt]:
                                 df[nxt] = ng
                                 if nxt in db:
@@ -338,7 +338,7 @@ def _solve_9(perm, weights):
                         hb = h_arr[nmb]
                         nb = g2 + w6_2 + hf - hb
                         if nb < lim_b:
-                            nxt = s[5::-1] + s[6:]
+                            nxt = (s5, s4, s3, s2, s1, s0, s6, s7, s8)
                             if nxt not in df or ng < df[nxt]:
                                 df[nxt] = ng
                                 if nxt in db:
@@ -358,7 +358,7 @@ def _solve_9(perm, weights):
                         hb = h_arr[nmb]
                         nb = g2 + w7_2 + hf - hb
                         if nb < lim_b:
-                            nxt = s[6::-1] + s[7:]
+                            nxt = (s6, s5, s4, s3, s2, s1, s0, s7, s8)
                             if nxt not in df or ng < df[nxt]:
                                 df[nxt] = ng
                                 if nxt in db:
@@ -378,7 +378,7 @@ def _solve_9(perm, weights):
                         hb = h_arr[nmb]
                         nb = g2 + w8_2 + hf - hb
                         if nb < lim_b:
-                            nxt = s[7::-1] + s[8:]
+                            nxt = (s7, s6, s5, s4, s3, s2, s1, s0, s8)
                             if nxt not in df or ng < df[nxt]:
                                 df[nxt] = ng
                                 if nxt in db:
@@ -398,7 +398,7 @@ def _solve_9(perm, weights):
                         hb = h_arr[nmb]
                         nb = g2 + w9_2 + hf - hb
                         if nb < lim_b:
-                            nxt = s[::-1]
+                            nxt = (s8, s7, s6, s5, s4, s3, s2, s1, s0)
                             if nxt not in df or ng < df[nxt]:
                                 df[nxt] = ng
                                 if nxt in db:
@@ -430,7 +430,7 @@ def _solve_9(perm, weights):
                         hf = h_arr[nmf]
                         nb = g2 + w2_2 + hb - hf
                         if nb < lim_b:
-                            nxt = s[1::-1] + s[2:]
+                            nxt = (s1, s0, s2, s3, s4, s5, s6, s7, s8)
                             if nxt not in db or ng < db[nxt]:
                                 db[nxt] = ng
                                 if nxt in df:
@@ -450,7 +450,7 @@ def _solve_9(perm, weights):
                         hf = h_arr[nmf]
                         nb = g2 + w3_2 + hb - hf
                         if nb < lim_b:
-                            nxt = s[2::-1] + s[3:]
+                            nxt = (s2, s1, s0, s3, s4, s5, s6, s7, s8)
                             if nxt not in db or ng < db[nxt]:
                                 db[nxt] = ng
                                 if nxt in df:
@@ -470,7 +470,7 @@ def _solve_9(perm, weights):
                         hf = h_arr[nmf]
                         nb = g2 + w4_2 + hb - hf
                         if nb < lim_b:
-                            nxt = s[3::-1] + s[4:]
+                            nxt = (s3, s2, s1, s0, s4, s5, s6, s7, s8)
                             if nxt not in db or ng < db[nxt]:
                                 db[nxt] = ng
                                 if nxt in df:
@@ -490,7 +490,7 @@ def _solve_9(perm, weights):
                         hf = h_arr[nmf]
                         nb = g2 + w5_2 + hb - hf
                         if nb < lim_b:
-                            nxt = s[4::-1] + s[5:]
+                            nxt = (s4, s3, s2, s1, s0, s5, s6, s7, s8)
                             if nxt not in db or ng < db[nxt]:
                                 db[nxt] = ng
                                 if nxt in df:
@@ -510,7 +510,7 @@ def _solve_9(perm, weights):
                         hf = h_arr[nmf]
                         nb = g2 + w6_2 + hb - hf
                         if nb < lim_b:
-                            nxt = s[5::-1] + s[6:]
+                            nxt = (s5, s4, s3, s2, s1, s0, s6, s7, s8)
                             if nxt not in db or ng < db[nxt]:
                                 db[nxt] = ng
                                 if nxt in df:
@@ -530,7 +530,7 @@ def _solve_9(perm, weights):
                         hf = h_arr[nmf]
                         nb = g2 + w7_2 + hb - hf
                         if nb < lim_b:
-                            nxt = s[6::-1] + s[7:]
+                            nxt = (s6, s5, s4, s3, s2, s1, s0, s7, s8)
                             if nxt not in db or ng < db[nxt]:
                                 db[nxt] = ng
                                 if nxt in df:
@@ -550,7 +550,7 @@ def _solve_9(perm, weights):
                         hf = h_arr[nmf]
                         nb = g2 + w8_2 + hb - hf
                         if nb < lim_b:
-                            nxt = s[7::-1] + s[8:]
+                            nxt = (s7, s6, s5, s4, s3, s2, s1, s0, s8)
                             if nxt not in db or ng < db[nxt]:
                                 db[nxt] = ng
                                 if nxt in df:
@@ -570,7 +570,7 @@ def _solve_9(perm, weights):
                         hf = h_arr[nmf]
                         nb = g2 + w9_2 + hb - hf
                         if nb < lim_b:
-                            nxt = s[::-1]
+                            nxt = (s8, s7, s6, s5, s4, s3, s2, s1, s0)
                             if nxt not in db or ng < db[nxt]:
                                 db[nxt] = ng
                                 if nxt in df:
