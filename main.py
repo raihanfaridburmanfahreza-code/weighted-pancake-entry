@@ -61,6 +61,7 @@ _BB = [[] for _ in range(320)]
 _BF_APP = tuple(_b.append for _b in _BF)
 _BB_APP = tuple(_b.append for _b in _BB)
 _GB = [[255] * 9 for _ in range(9)]
+_WCACHE = {}
 
 def _build_h512(w2, w3, w4, w5, w6, w7, w8, w9, stop_mask, max_stop):
     pow2 = _POW2
@@ -89,7 +90,7 @@ def _build_h512(w2, w3, w4, w5, w6, w7, w8, w9, stop_mask, max_stop):
     _sw5_13 = _SW5_13
     _sw5_14 = _SW5_14
     _sw5_15 = _SW5_15
-    buckets = [0] * 120
+    buckets = [0] * 92
     buckets[w2] |= 4
     buckets[w3] |= 16
     buckets[w4] |= 256
@@ -160,7 +161,7 @@ def _build_h512(w2, w3, w4, w5, w6, w7, w8, w9, stop_mask, max_stop):
             b = bl(m) - 1
             h[b] = dd
             m ^= pow2[b]
-    return h
+    return h, d
 
 def _solve_9(perm, weights):
     start = bytes(perm)
@@ -197,7 +198,14 @@ def _solve_9(perm, weights):
         | (gap_b[4][5] & 16) | (gap_b[5][6] & 32) | (gap_b[6][7] & 64) | (gap_b[7][8] & 128)
         | (0 if p8 == 8 else 256)
     )
-    h_arr = _build_h512(w2, w3, w4, w5, w6, w7, w8, w9, (1 << mf_s) | (1 << mb_e), U - 1 if U < 1000 else 999)
+    wkey = (w2, w3, w4, w5, w6, w7, w8, w9)
+    ce = _WCACHE.get(wkey)
+    if ce is not None and ce[0][mf_s] <= ce[1] and ce[0][mb_e] <= ce[1]:
+        h_arr = ce[0]
+    else:
+        h_arr, dc = _build_h512(w2, w3, w4, w5, w6, w7, w8, w9, (1 << mf_s) | (1 << mb_e), U - 1 if U < 1000 else 999)
+        if ce is None or dc > ce[1]:
+            _WCACHE[wkey] = (h_arr, dc)
     hfs = h_arr[mf_s]
     hbe = h_arr[mb_e]
     if U <= hfs or U <= hbe:
@@ -218,6 +226,8 @@ def _solve_9(perm, weights):
     bb_app[hbe]((goal, 0, 0, mb_e, 15))
     df = {start: 0}; db = {goal: 0}
     bf_min = hfs; bb_min = hbe
+    w2_2 = w2 << 1; w3_2 = w3 << 1; w4_2 = w4 << 1; w5_2 = w5 << 1
+    w6_2 = w6 << 1; w7_2 = w7 << 1; w8_2 = w8 << 1; w9_2 = w9 << 1
     while True:
         lim_f = U2m1 - bb_min
         if lim_f > max_bf + 1: lim_f = max_bf + 1
@@ -238,6 +248,7 @@ def _solve_9(perm, weights):
                 s0, s1, s2, s3, s4, s5, s6, s7, s8 = s
                 gfr = gap_f[s0]
                 gbr = gap_b[s0]
+                g2 = g << 1
                 if lk != 2:
                     ng = g + w2
                     nmf = (mf & 509) | (gfr[s2] & 2)
@@ -245,7 +256,7 @@ def _solve_9(perm, weights):
                     if ng + hf < U:
                         nmb = (mb & 509) | (gbr[s2] & 2)
                         hb = h_arr[nmb]
-                        nb = (ng << 1) + hf - hb
+                        nb = g2 + w2_2 + hf - hb
                         if nb < lim_b:
                             nxt = s[1::-1] + s[2:]
                             if nxt not in df or ng < df[nxt]:
@@ -255,10 +266,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bb_min
                                         if bf_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bf_app[nb]((nxt, ng, nmf, nmb, 2))
-                                        if nb > max_bf: max_bf = nb
-                                else:
+                                if nb < lim_b:
                                     bf_app[nb]((nxt, ng, nmf, nmb, 2))
                                     if nb > max_bf: max_bf = nb
                 if lk != 3:
@@ -268,7 +276,7 @@ def _solve_9(perm, weights):
                     if ng + hf < U:
                         nmb = r3[mb] | (gbr[s3] & 4)
                         hb = h_arr[nmb]
-                        nb = (ng << 1) + hf - hb
+                        nb = g2 + w3_2 + hf - hb
                         if nb < lim_b:
                             nxt = s[2::-1] + s[3:]
                             if nxt not in df or ng < df[nxt]:
@@ -278,10 +286,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bb_min
                                         if bf_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bf_app[nb]((nxt, ng, nmf, nmb, 3))
-                                        if nb > max_bf: max_bf = nb
-                                else:
+                                if nb < lim_b:
                                     bf_app[nb]((nxt, ng, nmf, nmb, 3))
                                     if nb > max_bf: max_bf = nb
                 if lk != 4:
@@ -291,7 +296,7 @@ def _solve_9(perm, weights):
                     if ng + hf < U:
                         nmb = r4[mb] | (gbr[s4] & 8)
                         hb = h_arr[nmb]
-                        nb = (ng << 1) + hf - hb
+                        nb = g2 + w4_2 + hf - hb
                         if nb < lim_b:
                             nxt = s[3::-1] + s[4:]
                             if nxt not in df or ng < df[nxt]:
@@ -301,10 +306,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bb_min
                                         if bf_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bf_app[nb]((nxt, ng, nmf, nmb, 4))
-                                        if nb > max_bf: max_bf = nb
-                                else:
+                                if nb < lim_b:
                                     bf_app[nb]((nxt, ng, nmf, nmb, 4))
                                     if nb > max_bf: max_bf = nb
                 if lk != 5:
@@ -314,7 +316,7 @@ def _solve_9(perm, weights):
                     if ng + hf < U:
                         nmb = r5[mb] | (gbr[s5] & 16)
                         hb = h_arr[nmb]
-                        nb = (ng << 1) + hf - hb
+                        nb = g2 + w5_2 + hf - hb
                         if nb < lim_b:
                             nxt = s[4::-1] + s[5:]
                             if nxt not in df or ng < df[nxt]:
@@ -324,10 +326,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bb_min
                                         if bf_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bf_app[nb]((nxt, ng, nmf, nmb, 5))
-                                        if nb > max_bf: max_bf = nb
-                                else:
+                                if nb < lim_b:
                                     bf_app[nb]((nxt, ng, nmf, nmb, 5))
                                     if nb > max_bf: max_bf = nb
                 if lk != 6:
@@ -337,7 +336,7 @@ def _solve_9(perm, weights):
                     if ng + hf < U:
                         nmb = r6[mb] | (gbr[s6] & 32)
                         hb = h_arr[nmb]
-                        nb = (ng << 1) + hf - hb
+                        nb = g2 + w6_2 + hf - hb
                         if nb < lim_b:
                             nxt = s[5::-1] + s[6:]
                             if nxt not in df or ng < df[nxt]:
@@ -347,10 +346,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bb_min
                                         if bf_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bf_app[nb]((nxt, ng, nmf, nmb, 6))
-                                        if nb > max_bf: max_bf = nb
-                                else:
+                                if nb < lim_b:
                                     bf_app[nb]((nxt, ng, nmf, nmb, 6))
                                     if nb > max_bf: max_bf = nb
                 if lk != 7:
@@ -360,7 +356,7 @@ def _solve_9(perm, weights):
                     if ng + hf < U:
                         nmb = r7[mb] | (gbr[s7] & 64)
                         hb = h_arr[nmb]
-                        nb = (ng << 1) + hf - hb
+                        nb = g2 + w7_2 + hf - hb
                         if nb < lim_b:
                             nxt = s[6::-1] + s[7:]
                             if nxt not in df or ng < df[nxt]:
@@ -370,10 +366,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bb_min
                                         if bf_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bf_app[nb]((nxt, ng, nmf, nmb, 7))
-                                        if nb > max_bf: max_bf = nb
-                                else:
+                                if nb < lim_b:
                                     bf_app[nb]((nxt, ng, nmf, nmb, 7))
                                     if nb > max_bf: max_bf = nb
                 if lk != 8:
@@ -383,7 +376,7 @@ def _solve_9(perm, weights):
                     if ng + hf < U:
                         nmb = r8[mb] | (gbr[s8] & 128)
                         hb = h_arr[nmb]
-                        nb = (ng << 1) + hf - hb
+                        nb = g2 + w8_2 + hf - hb
                         if nb < lim_b:
                             nxt = s[7::-1] + s[8:]
                             if nxt not in df or ng < df[nxt]:
@@ -393,10 +386,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bb_min
                                         if bf_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bf_app[nb]((nxt, ng, nmf, nmb, 8))
-                                        if nb > max_bf: max_bf = nb
-                                else:
+                                if nb < lim_b:
                                     bf_app[nb]((nxt, ng, nmf, nmb, 8))
                                     if nb > max_bf: max_bf = nb
                 if lk != 9:
@@ -406,7 +396,7 @@ def _solve_9(perm, weights):
                     if ng + hf < U:
                         nmb = r9[mb] if s0 == bot_s else r9[mb] | 256
                         hb = h_arr[nmb]
-                        nb = (ng << 1) + hf - hb
+                        nb = g2 + w9_2 + hf - hb
                         if nb < lim_b:
                             nxt = s[::-1]
                             if nxt not in df or ng < df[nxt]:
@@ -416,10 +406,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bb_min
                                         if bf_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bf_app[nb]((nxt, ng, nmf, nmb, 9))
-                                        if nb > max_bf: max_bf = nb
-                                else:
+                                if nb < lim_b:
                                     bf_app[nb]((nxt, ng, nmf, nmb, 9))
                                     if nb > max_bf: max_bf = nb
         else:
@@ -433,6 +420,7 @@ def _solve_9(perm, weights):
                 s0, s1, s2, s3, s4, s5, s6, s7, s8 = s
                 gfr = gap_f[s0]
                 gbr = gap_b[s0]
+                g2 = g << 1
                 if lk != 2:
                     ng = g + w2
                     nmb = (mb & 509) | (gbr[s2] & 2)
@@ -440,7 +428,7 @@ def _solve_9(perm, weights):
                     if ng + hb < U:
                         nmf = (mf & 509) | (gfr[s2] & 2)
                         hf = h_arr[nmf]
-                        nb = (ng << 1) + hb - hf
+                        nb = g2 + w2_2 + hb - hf
                         if nb < lim_b:
                             nxt = s[1::-1] + s[2:]
                             if nxt not in db or ng < db[nxt]:
@@ -450,10 +438,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bf_min
                                         if bb_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bb_app[nb]((nxt, ng, nmf, nmb, 2))
-                                        if nb > max_bb: max_bb = nb
-                                else:
+                                if nb < lim_b:
                                     bb_app[nb]((nxt, ng, nmf, nmb, 2))
                                     if nb > max_bb: max_bb = nb
                 if lk != 3:
@@ -463,7 +448,7 @@ def _solve_9(perm, weights):
                     if ng + hb < U:
                         nmf = r3[mf] | (gfr[s3] & 4)
                         hf = h_arr[nmf]
-                        nb = (ng << 1) + hb - hf
+                        nb = g2 + w3_2 + hb - hf
                         if nb < lim_b:
                             nxt = s[2::-1] + s[3:]
                             if nxt not in db or ng < db[nxt]:
@@ -473,10 +458,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bf_min
                                         if bb_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bb_app[nb]((nxt, ng, nmf, nmb, 3))
-                                        if nb > max_bb: max_bb = nb
-                                else:
+                                if nb < lim_b:
                                     bb_app[nb]((nxt, ng, nmf, nmb, 3))
                                     if nb > max_bb: max_bb = nb
                 if lk != 4:
@@ -486,7 +468,7 @@ def _solve_9(perm, weights):
                     if ng + hb < U:
                         nmf = r4[mf] | (gfr[s4] & 8)
                         hf = h_arr[nmf]
-                        nb = (ng << 1) + hb - hf
+                        nb = g2 + w4_2 + hb - hf
                         if nb < lim_b:
                             nxt = s[3::-1] + s[4:]
                             if nxt not in db or ng < db[nxt]:
@@ -496,10 +478,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bf_min
                                         if bb_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bb_app[nb]((nxt, ng, nmf, nmb, 4))
-                                        if nb > max_bb: max_bb = nb
-                                else:
+                                if nb < lim_b:
                                     bb_app[nb]((nxt, ng, nmf, nmb, 4))
                                     if nb > max_bb: max_bb = nb
                 if lk != 5:
@@ -509,7 +488,7 @@ def _solve_9(perm, weights):
                     if ng + hb < U:
                         nmf = r5[mf] | (gfr[s5] & 16)
                         hf = h_arr[nmf]
-                        nb = (ng << 1) + hb - hf
+                        nb = g2 + w5_2 + hb - hf
                         if nb < lim_b:
                             nxt = s[4::-1] + s[5:]
                             if nxt not in db or ng < db[nxt]:
@@ -519,10 +498,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bf_min
                                         if bb_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bb_app[nb]((nxt, ng, nmf, nmb, 5))
-                                        if nb > max_bb: max_bb = nb
-                                else:
+                                if nb < lim_b:
                                     bb_app[nb]((nxt, ng, nmf, nmb, 5))
                                     if nb > max_bb: max_bb = nb
                 if lk != 6:
@@ -532,7 +508,7 @@ def _solve_9(perm, weights):
                     if ng + hb < U:
                         nmf = r6[mf] | (gfr[s6] & 32)
                         hf = h_arr[nmf]
-                        nb = (ng << 1) + hb - hf
+                        nb = g2 + w6_2 + hb - hf
                         if nb < lim_b:
                             nxt = s[5::-1] + s[6:]
                             if nxt not in db or ng < db[nxt]:
@@ -542,10 +518,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bf_min
                                         if bb_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bb_app[nb]((nxt, ng, nmf, nmb, 6))
-                                        if nb > max_bb: max_bb = nb
-                                else:
+                                if nb < lim_b:
                                     bb_app[nb]((nxt, ng, nmf, nmb, 6))
                                     if nb > max_bb: max_bb = nb
                 if lk != 7:
@@ -555,7 +528,7 @@ def _solve_9(perm, weights):
                     if ng + hb < U:
                         nmf = r7[mf] | (gfr[s7] & 64)
                         hf = h_arr[nmf]
-                        nb = (ng << 1) + hb - hf
+                        nb = g2 + w7_2 + hb - hf
                         if nb < lim_b:
                             nxt = s[6::-1] + s[7:]
                             if nxt not in db or ng < db[nxt]:
@@ -565,10 +538,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bf_min
                                         if bb_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bb_app[nb]((nxt, ng, nmf, nmb, 7))
-                                        if nb > max_bb: max_bb = nb
-                                else:
+                                if nb < lim_b:
                                     bb_app[nb]((nxt, ng, nmf, nmb, 7))
                                     if nb > max_bb: max_bb = nb
                 if lk != 8:
@@ -578,7 +548,7 @@ def _solve_9(perm, weights):
                     if ng + hb < U:
                         nmf = r8[mf] | (gfr[s8] & 128)
                         hf = h_arr[nmf]
-                        nb = (ng << 1) + hb - hf
+                        nb = g2 + w8_2 + hb - hf
                         if nb < lim_b:
                             nxt = s[7::-1] + s[8:]
                             if nxt not in db or ng < db[nxt]:
@@ -588,10 +558,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bf_min
                                         if bb_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bb_app[nb]((nxt, ng, nmf, nmb, 8))
-                                        if nb > max_bb: max_bb = nb
-                                else:
+                                if nb < lim_b:
                                     bb_app[nb]((nxt, ng, nmf, nmb, 8))
                                     if nb > max_bb: max_bb = nb
                 if lk != 9:
@@ -601,7 +568,7 @@ def _solve_9(perm, weights):
                     if ng + hb < U:
                         nmf = r9[mf] if s0 == 8 else r9[mf] | 256
                         hf = h_arr[nmf]
-                        nb = (ng << 1) + hb - hf
+                        nb = g2 + w9_2 + hb - hf
                         if nb < lim_b:
                             nxt = s[::-1]
                             if nxt not in db or ng < db[nxt]:
@@ -611,10 +578,7 @@ def _solve_9(perm, weights):
                                     if cand < U:
                                         U = cand; U2m1 = (U << 1) - 1; lim_b = U2m1 - bf_min
                                         if bb_min >= lim_b: break
-                                    if nb < lim_b:
-                                        bb_app[nb]((nxt, ng, nmf, nmb, 9))
-                                        if nb > max_bb: max_bb = nb
-                                else:
+                                if nb < lim_b:
                                     bb_app[nb]((nxt, ng, nmf, nmb, 9))
                                     if nb > max_bb: max_bb = nb
     for i in range(bf_min, max_bf + 1):
@@ -705,6 +669,7 @@ def _solve_general(n, perm, weights):
 
 
 def main():
+    _WCACHE.clear()
     in_dir = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     in_name = next(f for f in os.listdir(in_dir) if f.endswith(".in"))
